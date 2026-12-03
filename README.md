@@ -20,7 +20,7 @@ Windi reuses existing work (Web Bot Auth, HTTP Message Signatures, ARD, MCP, RFC
 
 ## Contents
 
-- [`SPEC.md`](SPEC.md): the specification draft v0.1.
+- [`SPEC.md`](SPEC.md): the specification draft v0.2.
 - [`src/`](src): reference implementation (signature verification, tiers, capabilities, rate limits, audit log, HTTP adapter).
 - [`examples/`](examples): a fictional site with 5 capabilities, and a simulation of three AIs.
 - [`test/`](test): automated tests for the specification's test cases and extra security checks.
