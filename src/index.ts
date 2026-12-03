@@ -12,6 +12,7 @@ export {
   serializeBody,
   parseContentDigest,
   ReplayCache,
+  DEFAULT_SIGNED_COMPONENTS,
 } from "./signature.js";
 export { signRequest } from "./sign.js";
 export { MemoryAudit, JsonlAudit } from "./audit.js";

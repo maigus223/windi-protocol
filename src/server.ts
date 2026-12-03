@@ -36,7 +36,7 @@ export function createGatewayServer(gateway: Gateway): Server {
         if (typeof v === "string") headers[k.toLowerCase()] = v;
       }
       const url = new URL(req.url ?? "/", "http://placeholder");
-      const out = gateway.handle({
+      gateway.handle({
         method: req.method ?? "GET",
         path: url.pathname,
         authority: headers["host"] ?? "",
@@ -44,9 +44,17 @@ export function createGatewayServer(gateway: Gateway): Server {
         body,
         ...(rawBody ? { rawBody } : {}),
         remoteAddress: req.socket.remoteAddress,
-      });
-      res.writeHead(out.status, out.headers);
-      res.end(JSON.stringify(out.body));
+      }).then(
+        (out) => {
+          res.writeHead(out.status, out.headers);
+          res.end(JSON.stringify(out.body));
+        },
+        () => {
+          // Never expose internal error details to the caller.
+          res.writeHead(500, { "content-type": "application/problem+json" });
+          res.end(JSON.stringify({ title: "Internal error", status: 500 }));
+        },
+      );
     });
   });
 }

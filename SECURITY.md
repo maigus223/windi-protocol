@@ -6,7 +6,7 @@ This project is an **experimental specification and reference implementation**. 
 
 Please do **not** open a public issue for a security problem.
 
-Use GitHub's private reporting: on the repository page, open the **Security** tab and choose **Report a vulnerability**. If that is not possible, write to **gwokmt2q@gmail.com** with the subject "Windi security". Include what you found, how to reproduce it, and which version or commit is affected.
+Use GitHub's private reporting: on the repository page, open the **Security** tab and choose **Report a vulnerability**. If that is not possible, write to **gwokmt2q@duck.com** with the subject "Windi security". Include what you found, how to reproduce it, and which version or commit is affected.
 
 This is a volunteer-maintained project: there is no guaranteed response time, but reports are welcome and will be taken seriously.
 

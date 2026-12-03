@@ -1,4 +1,4 @@
-# Windi: Open Agent Access Gateway — Specification
+# Windi: Open Agent Access Gateway - Specification
 
 **Version:** 0.1 (draft)
 **Status:** Experimental. Not a standard. Expect breaking changes.
@@ -114,6 +114,7 @@ Defaults and constraints:
 
 - Gateways MUST be **read-only by default**.
 - A capability with `mutating: true` MUST NOT allow `anonymous`.
+- `rate_limit` MUST give a limit for every tier at or above `min_tier`. A gateway MUST refuse a policy where a tier that may use a capability has no limit, rather than leave that tier unlimited.
 - Gateways MUST validate all inputs against `input_schema` and reject unknown fields.
 - A capability MUST NOT expose data classes the site has not explicitly listed. Sites SHOULD declare sensitive data classes (personal, financial, security) and keep them out of the agent interface by default.
 

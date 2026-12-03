@@ -32,7 +32,7 @@ export interface GatewayConfig {
    * site cannot be replayed here. The list is read on every request.
    */
   allowedAuthorities: string[];
-  /** Components every signature must cover. Default ["@authority"]; ["@authority","@method","@path"] is recommended. */
+  /** Components every signature must cover. Default ["@authority", "@method", "@path"] (SPEC section 4.1). */
   requiredSignedComponents?: string[];
   baseProblemUri?: string;
   now?: () => number; // ms, for tests
@@ -97,7 +97,8 @@ export class Gateway {
     };
   }
 
-  handle(req: GatewayRequest): GatewayResponse {
+  /** Handles one request. Handlers may be synchronous or return a promise (database, remote API...). */
+  async handle(req: GatewayRequest): Promise<GatewayResponse> {
     const requestId = randomUUID();
     // SPEC section 4.1: only requests addressed to one of our own hosts are examined. Checked BEFORE the
     // signature, so a refused request never touches the replay cache.
@@ -211,7 +212,7 @@ export class Gateway {
 
     let result: unknown;
     try {
-      result = this.cfg.handlers[cap.id]!(input as Record<string, unknown>);
+      result = await this.cfg.handlers[cap.id]!(input as Record<string, unknown>);
     } catch {
       log("denied", cap, 0, "handler-error");
       return this.problem(500, "handler-error", "The capability failed", { your_tier: id.tier });

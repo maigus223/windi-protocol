@@ -91,4 +91,5 @@ export interface AuditSink {
   write(entry: AuditEntry): void;
 }
 
-export type Handlers = Record<string, (input: Record<string, unknown>) => unknown>;
+/** A handler may return its result directly or as a promise. */
+export type Handlers = Record<string, (input: Record<string, unknown>) => unknown | Promise<unknown>>;
