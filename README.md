@@ -24,6 +24,7 @@ Windi reuses existing work (Web Bot Auth, HTTP Message Signatures, ARD, MCP, RFC
 - [`src/`](src): reference implementation (signature verification, tiers, capabilities, rate limits, audit log, HTTP adapter).
 - [`examples/`](examples): a fictional site with 5 capabilities, and a simulation of three AIs.
 - [`test/`](test): automated tests for the specification's test cases and extra security checks.
+- [`test-vectors/`](test-vectors): machine-readable conformance test vectors (SPEC section 10), to test another implementation. Regenerate with `npm run vectors`.
 
 ## Quick start
 
@@ -100,7 +101,7 @@ Open an issue to discuss, or a pull request to propose changes. Especially welco
 - security and protocol review;
 - alignment with the ARD catalog format and current Web Bot Auth drafts;
 - remote key directory support, with SSRF protection;
-- machine-readable test vectors;
+- ports of Windi to other languages, checked against `test-vectors/`;
 - translations of this README.
 
 ## License

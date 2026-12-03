@@ -1,0 +1,1691 @@
+{
+  "name": "Windi-Basic conformance test vectors",
+  "spec_version": "0.2",
+  "warning": "The private keys below are PUBLIC TEST KEYS, derived from the published seed_source strings. Never use them to protect anything.",
+  "how_to_run": [
+    "Configure a gateway with the 'gateway' section and a clock fixed at 'now' (seconds since epoch).",
+    "Start every case from a fresh gateway: empty rate limiter and replay cache.",
+    "Send the steps of a case in order. Send 'body' byte for byte; no 'body' means no request body.",
+    "Any handler result is fine for allowed requests; only the status, tier, problem type, listed body fields, listed headers and listed audit fields are checked."
+  ],
+  "now": 1800000000,
+  "gateway": {
+    "allowed_authorities": [
+      "site.test"
+    ],
+    "required_signed_components": [
+      "@authority",
+      "@method",
+      "@path"
+    ],
+    "policy": {
+      "version": "0.2",
+      "contact": "mailto:ai-access@example.org",
+      "how_to_upgrade": "https://example.org/ai-access",
+      "capabilities": [
+        {
+          "id": "public-articles",
+          "description": "Titles and summaries of public articles",
+          "domain": "news",
+          "kind": "read",
+          "min_tier": "anonymous",
+          "mutating": false,
+          "rate_limit": {
+            "anonymous": {
+              "max": 5,
+              "windowSeconds": 60
+            },
+            "verified": {
+              "max": 60,
+              "windowSeconds": 60
+            },
+            "partner": {
+              "max": 300,
+              "windowSeconds": 60
+            }
+          }
+        },
+        {
+          "id": "site-search",
+          "description": "Search public pages by keyword",
+          "domain": "search",
+          "kind": "query",
+          "min_tier": "anonymous",
+          "mutating": false,
+          "rate_limit": {
+            "anonymous": {
+              "max": 3,
+              "windowSeconds": 60
+            },
+            "verified": {
+              "max": 30,
+              "windowSeconds": 60
+            },
+            "partner": {
+              "max": 120,
+              "windowSeconds": 60
+            }
+          },
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "q": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "limit": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "q"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "id": "article-full",
+          "description": "Full text of public articles",
+          "domain": "news",
+          "kind": "read",
+          "min_tier": "verified",
+          "mutating": false,
+          "rate_limit": {
+            "verified": {
+              "max": 30,
+              "windowSeconds": 60
+            },
+            "partner": {
+              "max": 300,
+              "windowSeconds": 60
+            }
+          }
+        },
+        {
+          "id": "catalog-query",
+          "description": "Product catalog by category",
+          "domain": "catalog",
+          "kind": "query",
+          "min_tier": "verified",
+          "mutating": false,
+          "rate_limit": {
+            "verified": {
+              "max": 30,
+              "windowSeconds": 60
+            },
+            "partner": {
+              "max": 300,
+              "windowSeconds": 60
+            }
+          },
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "category": {
+                "type": "string",
+                "maxLength": 50
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "id": "request-callback",
+          "description": "Ask the site team to contact a person (changes state)",
+          "domain": "support",
+          "kind": "action",
+          "min_tier": "partner",
+          "mutating": true,
+          "rate_limit": {
+            "partner": {
+              "max": 10,
+              "windowSeconds": 3600
+            }
+          },
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "topic": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "topic"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    "operators": {
+      "operators": {
+        "verified-ai": {
+          "keys": {
+            "verified-key-1": {
+              "jwk": {
+                "kty": "OKP",
+                "crv": "Ed25519",
+                "x": "0deNshkzpc_Us8_f6Gwl7hOc9kcnWQAvsdyjRZestHI"
+              }
+            }
+          }
+        },
+        "partner-ai": {
+          "keys": {
+            "partner-key-1": {
+              "jwk": {
+                "kty": "OKP",
+                "crv": "Ed25519",
+                "x": "710gvGmNw3m7EnyrAwRqFXQ6wqpOAfCGbNoCMLAkv9E"
+              }
+            }
+          }
+        },
+        "stranger-ai": {
+          "keys": {
+            "stranger-key-1": {
+              "jwk": {
+                "kty": "OKP",
+                "crv": "Ed25519",
+                "x": "ehT0lSMqA4xAGCqEIfRMrX3XsBXP_J1pDqeJayXcyI8"
+              }
+            }
+          }
+        }
+      }
+    },
+    "lists": {
+      "verified": [
+        "verified-ai"
+      ],
+      "partner": [
+        "partner-ai"
+      ]
+    }
+  },
+  "test_keys": [
+    {
+      "operator": "verified-ai",
+      "keyid": "verified-key-1",
+      "seed_source": "windi test vector key verified-key-1",
+      "private_jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "d": "0mtM6Ub6p3I9Dvycbo9gof2WmRxctYhLFgLLROw3GgA",
+        "x": "0deNshkzpc_Us8_f6Gwl7hOc9kcnWQAvsdyjRZestHI"
+      }
+    },
+    {
+      "operator": "partner-ai",
+      "keyid": "partner-key-1",
+      "seed_source": "windi test vector key partner-key-1",
+      "private_jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "d": "h2gX9B_CP9i2d6Bu8N-_B_261k2q1V7GZghUhzUs35I",
+        "x": "710gvGmNw3m7EnyrAwRqFXQ6wqpOAfCGbNoCMLAkv9E"
+      }
+    },
+    {
+      "operator": "stranger-ai",
+      "keyid": "stranger-key-1",
+      "seed_source": "windi test vector key stranger-key-1",
+      "private_jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "d": "h28CLR1FdGB-FvF-obgUrdY8SrEEMWU7VdtoXL2CKq8",
+        "x": "ehT0lSMqA4xAGCqEIfRMrX3XsBXP_J1pDqeJayXcyI8"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "1",
+      "spec_case": 1,
+      "description": "Unsigned request to a verified capability: structured refusal listing what is available.",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 403,
+            "tier": "anonymous",
+            "problem": "tier-too-low",
+            "body_includes": {
+              "your_tier": "anonymous",
+              "required_tier": "verified",
+              "available_capabilities": [
+                "public-articles",
+                "site-search"
+              ]
+            },
+            "audit": {
+              "subject_id": null,
+              "tier": "anonymous",
+              "operator_id": null,
+              "capability_id": "article-full",
+              "domain": "news",
+              "outcome": "denied",
+              "reason": "tier-too-low",
+              "bytes_returned": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "spec_case": 2,
+      "description": "Valid signature, operator on the verified list, read capability.",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-2\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:01zp9eN3PZCpL39hIymkMv+JOyR8FQNBzW140g6xivew62Hzfy41Xsm1Lg2phjjoJw175nvR9NNA7upfDmSEDA==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "body_includes": {
+              "capability": "article-full"
+            },
+            "audit": {
+              "subject_id": null,
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "capability_id": "article-full",
+              "domain": "news",
+              "outcome": "allowed"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "spec_case": 3,
+      "description": "Valid signature from an operator on no list: tier anonymous (the operator is still logged).",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/catalog-query",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\");created=1800000000;expires=1800000300;keyid=\"stranger-key-1\";alg=\"ed25519\";nonce=\"vector-3\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:WZ9uqnFJ9QEjdztipLEBalLAeLuKybigggtTpv7XZk49eMQrPFCLDkl6fM5ng8mTBxm4VysSo8YNgp57kykVDA==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 403,
+            "tier": "anonymous",
+            "problem": "tier-too-low",
+            "body_includes": {
+              "your_tier": "anonymous",
+              "required_tier": "verified",
+              "available_capabilities": [
+                "public-articles",
+                "site-search"
+              ]
+            },
+            "audit": {
+              "subject_id": null,
+              "tier": "anonymous",
+              "operator_id": "stranger-ai",
+              "capability_id": "catalog-query",
+              "domain": "catalog",
+              "outcome": "denied",
+              "reason": "tier-too-low"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "spec_case": 4,
+      "description": "User-Agent and Signature-Agent claim a known operator, but there is no signature: tier anonymous.",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "user-agent": "verified-ai/1.0",
+              "signature-agent": "https://verified-ai.example"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 403,
+            "tier": "anonymous",
+            "problem": "tier-too-low",
+            "body_includes": {
+              "your_tier": "anonymous"
+            },
+            "audit": {
+              "subject_id": null,
+              "tier": "anonymous",
+              "operator_id": null,
+              "capability_id": "article-full",
+              "outcome": "denied",
+              "reason": "tier-too-low"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "spec_case": 5,
+      "description": "Mutating capability (min_tier partner) requested by the verified tier.",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/request-callback",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "content-digest": "sha-256=:sl4OlGBp+KBo24dOmJAF9aeprfn/ZHYsIeXM+9rfRAw=:",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"content-digest\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-5\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:Htezz7Gjyj+qnEQTC/N7Ozu0Ocd8DMwzdlLotg1hHchuoqne82AisaCX7WAqk2UFnIcbeVzTkqISvmk4Heg1CA==:"
+            },
+            "body": "{\"topic\":\"hello\"}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 403,
+            "tier": "verified",
+            "problem": "tier-too-low",
+            "body_includes": {
+              "your_tier": "verified",
+              "required_tier": "partner",
+              "available_capabilities": [
+                "public-articles",
+                "site-search",
+                "article-full",
+                "catalog-query"
+              ]
+            },
+            "audit": {
+              "subject_id": null,
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "capability_id": "request-callback",
+              "domain": "support",
+              "outcome": "denied",
+              "reason": "tier-too-low"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "spec_case": 6,
+      "description": "Input with an unknown field: 400, the capability is not executed.",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/site-search",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json"
+            },
+            "body": "{\"q\":\"hello\",\"admin\":true}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 400,
+            "tier": "anonymous",
+            "problem": "invalid-input",
+            "audit": {
+              "subject_id": null,
+              "tier": "anonymous",
+              "capability_id": "site-search",
+              "outcome": "denied",
+              "reason": "invalid-input",
+              "bytes_returned": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "spec_case": 7,
+      "description": "Rate limit exceeded: anonymous limit on public-articles is 5 per 60 s; the 6th request gets 429 with retry_after.",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/public-articles",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "anonymous",
+            "audit": {
+              "subject_id": null,
+              "tier": "anonymous",
+              "operator_id": null,
+              "capability_id": "public-articles",
+              "domain": "news",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/public-articles",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "anonymous",
+            "audit": {
+              "subject_id": null,
+              "tier": "anonymous",
+              "operator_id": null,
+              "capability_id": "public-articles",
+              "domain": "news",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/public-articles",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "anonymous",
+            "audit": {
+              "subject_id": null,
+              "tier": "anonymous",
+              "operator_id": null,
+              "capability_id": "public-articles",
+              "domain": "news",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/public-articles",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "anonymous",
+            "audit": {
+              "subject_id": null,
+              "tier": "anonymous",
+              "operator_id": null,
+              "capability_id": "public-articles",
+              "domain": "news",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/public-articles",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "anonymous",
+            "audit": {
+              "subject_id": null,
+              "tier": "anonymous",
+              "operator_id": null,
+              "capability_id": "public-articles",
+              "domain": "news",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/public-articles",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 429,
+            "tier": "anonymous",
+            "problem": "rate-limited",
+            "body_includes": {
+              "your_tier": "anonymous",
+              "retry_after": 60
+            },
+            "headers_include": {
+              "retry-after": "60"
+            },
+            "audit": {
+              "subject_id": null,
+              "tier": "anonymous",
+              "capability_id": "public-articles",
+              "outcome": "rate_limited",
+              "reason": "rate-limit"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "spec_case": 8,
+      "description": "Input whose field names are inherited JavaScript properties: 400, nothing executed.",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/site-search",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json"
+            },
+            "body": "{\"q\":\"hi\",\"constructor\":1,\"toString\":2,\"__proto__\":3}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 400,
+            "tier": "anonymous",
+            "problem": "invalid-input",
+            "audit": {
+              "subject_id": null,
+              "tier": "anonymous",
+              "capability_id": "site-search",
+              "outcome": "denied",
+              "reason": "invalid-input"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "spec_case": 9,
+      "description": "Valid signature made for another host (site-a.test), sent with that host: refused with 421 before the signature is examined.",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site-a.test",
+            "headers": {
+              "content-type": "application/json",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-9\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:7ryOAloVvKxrAAyag3ye+Jkus+ERMzABPsluG/Wuu4fe3TlDy+N4T3ZQYLlJr0wcOjHXCcczyuuHRcI3ukP7AA==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 421,
+            "tier": "anonymous",
+            "problem": "wrong-authority",
+            "audit": {
+              "subject_id": null,
+              "tier": "anonymous",
+              "operator_id": null,
+              "capability_id": null,
+              "domain": null,
+              "outcome": "denied",
+              "reason": "wrong-authority"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "spec_case": 10,
+      "description": "Same operator rotating signed subject ids: only 30 requests in total are allowed (limit per operator).",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-0",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-0\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:UBj2cJB1Fe5z+9VjWipqZDiRrhf187rVWNsOHyY6Zv+MlCHeqA4ReTbsmzWaRqA3rSgaCaqciMTRn3umXKA5CQ==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-0",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-1",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-1\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:8oBENUfsjRmOFKJwCu8TKF1+BREdDYHO40/PFxUMs/NLuuhQ45cyphaW9sHIYvaCC9Nw1msavdiaUMi3kLgnAw==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-1",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-2",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-2\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:2mag5WNAOMMKOuTEBmtFyyP9eeZezWQEj/MW5vnqHjY6FmgodlMJitbZ33U+sK7qlz9a8KCKR/pTz5oXwtD0Ag==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-2",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-3",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-3\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:n33WbA3vzl8GDvG/q0bnLL1FVLA9w7U4zAhhfK9TcWszS6QAm/oejjo7rEk1ChoGx+p0lO4kNhqA/AwJPPaMAQ==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-3",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-4",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-4\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:JBmHRq0skoXd4SbXIeslVCYLMrEurreNubq7S0hpRTc1Cx3cSzL7mgxkcgo2Y6Ke8q9Ui8eRNrnrSnB3T1NsDQ==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-4",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-5",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-5\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:mgX7Th7zALwN+fMBhxGupqyjZKLYfbI7H7MP2oH9nhcfuqz+dmmgEKTE+Ay7rJhAAgLK/FXdX4SOK/aTctZ2CA==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-5",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-6",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-6\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:pdVAL7RPQRYXmTHBadZ2652rwrt3P9HvA8uF/FTAxVcQhWVxMMINyIw8DFCd6Qff8xD87KJ1OM0ewFh93BflAA==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-6",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-7",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-7\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:yM7ka5kg1/g0H2WbpJNFSM9hBLxou0aYokWKtrMZtN9p8NZJiqJC34WNuUQMuCz1pedgVxG0y4WKTyS9FY51DA==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-7",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-8",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-8\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:7Gxy9Ym6LGwspudrsRcdEZ+5XX6E9zaLxcw2P4yrzZqbUTB2dgb4/4pdxUuygoUUcRWxmaInVUNUqkyKU9TbAA==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-8",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-9",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-9\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:qOrmrwVx+gIIgH1sVhVQ1YBsPWnUt320XTe4kU7dvZI5L7/nCcmyBSJMogMokDmmtWNVSbf3VMOHlC9AJRb7Cg==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-9",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-10",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-10\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:R3aCyLEUuEU57qGHBBMRG26Dt/V3t7S8j3gtvNmDPhtSxnS6yFJ/Y75cor4k20OKq2e+CzlqIPya1GsBT000Cg==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-10",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-11",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-11\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:8oG2FdoTtRqK+gLqes1IC+6wv5Sstqbg6Ob35YQ5W4bmffhoJxJN/JnMnmjCzN2IuiOYcfnCf7n8u1uyYbPlAQ==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-11",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-12",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-12\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:jXg3CVIPtBi4vgJNlj4UEsijAKhxxHEU44rMJeyy7+5R1mSBsbTuXVXAsRxKlsnA0O9YKNZL5pLUkgow8HKHCw==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-12",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-13",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-13\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:7SuG3ASqA7IFhl3J3tz/IwlRkjB5EK5o9nRzMYTtaXw1ztv2ooLHOi5Fj6SCcpmaojdKurQl9hgWPl6Cn4NrCw==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-13",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-14",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-14\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:fDSqdIXXugPTpV2djSAOzAaklP8ZlVg3V4jEeDsw7/JTq+oG1yuGTp3ELlNCt5n3gijAELjv7vGTqUcRfPmkCA==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-14",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-15",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-15\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:BN4ZJNDfpsfCiSiTg90dnmEruQun7/9r7rOzht/Bet1cYh2juhg/nFfCOWJiG9/F7EgaXlFKh0zf1ew1A780CQ==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-15",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-16",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-16\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:1p3+mvg8C5tpePSetTC+DMgnQdA5BqvsB4yOu9KZWszXwPr43Ol7Q3aFWnHQ6BJdfB80qw6D1MZyEDiM7WGpDg==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-16",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-17",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-17\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:bzCPxPAAAwctQdUr3srFAWFsreXmCKe4/0i7+2UQgvJDdzD6WhWWx+p9BTQiIsKkTe4UNtnjw2qkmxyPH6qgDA==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-17",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-18",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-18\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:6FswkxF4KqyYtbX4RxjWY3mdB4X6wGpPxg7hPfCoenF65Cn+2YEIzyW3J3mXNDaruP2OqeVoAS1YEbItDd/XDw==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-18",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-19",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-19\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:0JPw3Cg/ch09bDrq7bGHmuiU6Ot9GM5foJ4zLXPalzjusriuYZhj2tK5iUcGHkF/oMxwIqJOUJhlisj0YCMSDg==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-19",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-20",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-20\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:tDEWBVZfk+EAw/4Ba+iLC88aVwBGVJSCTeux13CIFOOeVdbI0GGP+ZpyCN57FHnM822+sXxbbsN7vLZ6VeBIAQ==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-20",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-21",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-21\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:43DLCGK4d8F72xnl06sknM11Sk6Zyp6ZytoPTXdSCBJBi6le3Lvods3KuUDQortMejSbU5VrAvztC59EeWHGDQ==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-21",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-22",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-22\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:7YUv0XqWnl063jAjhqdJCJe7ug6RDRzqgn8bTbDZAwl/NBG4asZkDt6bwlq5Nl3wvfP4FrN0Ne4Bo0ImJQa0CA==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-22",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-23",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-23\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:CyLh6lDH8cItAd6MLmxFsFdTKfqtq32Ai3sbSiYjmonn1SA1M63hCrudsdzJGcW1vJQWHTU6HuUC9TTUpeF7BA==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-23",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-24",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-24\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:ux3H0kxY8ZykPQNIP/DOw2zHw25Plxu5lGXYZ5YWo01Vj6GA7h9hzAvgeOzYGcZoH/bLcWiHmuuVmg9HuIaKAw==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-24",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-25",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-25\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:oZbfJYhNNkQNBTPH5aVDvjXEPETV9awjOF9M2QY7aYkwAO+ZCnYXKEXtGmx7au6shLZDQzrl+Byg1AqJ3Rw8CA==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-25",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-26",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-26\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:onvjzQr+/lClQys3MXGITdPRbz6aOSXg6ZwVUMThgsNdY+tHyAAtrjgIGBsZdMuXfkaPQpPRg/F38uAOXT9xDQ==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-26",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-27",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-27\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:gHza+tzBjLN8TPacJkaZBOBVBSik5fuE12imIqn82OoffcjeY1UxjAP/Y2K4MsbxHM8cRtIsydvRpkoeffISAw==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-27",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-28",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-28\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:vVpdXtc8hY0daGfDD2FdU1KGHc44/0ufOxXoP4kdbV+mqT/TYyhdoxkIbJSHH+2T7PY+zcVEqD6on7GKHeJ7Dg==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-28",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-29",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-29\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:e8OeW3+3+B0UdMMm5wErJvtgCH3KWlex+OMhfLImQVPyuelJl6wHtcH0E6yzBN0gxUubg91GnJhjsrfgNkQbAg==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "verified",
+            "audit": {
+              "subject_id": "subject-29",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-30",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-30\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:vYDBySqYW/VzCq3H1NIrz7vylc1gQXdZvPCplsvvFsq9PoDG7xssHPGFFP65ZAEyObrVFEwonb5Fbnr7HzPhBA==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 429,
+            "tier": "verified",
+            "problem": "rate-limited",
+            "audit": {
+              "subject_id": "subject-30",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "rate_limited"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-31",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-31\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:7nuVpRQLu59Zz1MXypJA98Fjg6zvg/mRcNP2zcWP0Hd8Tr1dQMGj6wiiPRjP6XLkBfv0ewMlWH8xthW39h1oDw==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 429,
+            "tier": "verified",
+            "problem": "rate-limited",
+            "audit": {
+              "subject_id": "subject-31",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "rate_limited"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-32",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-32\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:s8eJ49KsuaWHp/WkaEMdpogiP4QGEHtXdrN1PZ2oKwJAQe6YVcc29IhaYxIoXzL34HLTm4SEN/+9Le347QMJDA==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 429,
+            "tier": "verified",
+            "problem": "rate-limited",
+            "audit": {
+              "subject_id": "subject-32",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "rate_limited"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-33",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-33\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:XTx3M72HWHAXom5BIGty/6ZCQ+rr0XBbm7o9xXtmCvmpjDJpFt9vIqoHH0t+e3Kw6iOoNosm/3ArcOcZpQ8FDw==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 429,
+            "tier": "verified",
+            "problem": "rate-limited",
+            "audit": {
+              "subject_id": "subject-33",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "rate_limited"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/article-full",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "ai-subject-id": "subject-34",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"ai-subject-id\");created=1800000000;expires=1800000300;keyid=\"verified-key-1\";alg=\"ed25519\";nonce=\"vector-10-34\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:UBdK7tKZk0NVpYPPfrqg6CQdhkm4jipDKKYiGraydea38leQrgJZjEXjqeop50R8Hu7xKMmGB09q9inNrCi1AA==:"
+            },
+            "body": "{}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 429,
+            "tier": "verified",
+            "problem": "rate-limited",
+            "audit": {
+              "subject_id": "subject-34",
+              "tier": "verified",
+              "operator_id": "verified-ai",
+              "outcome": "rate_limited"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "spec_case": 11,
+      "description": "Body changed after signing (content-digest covered): the signature is not valid, tier anonymous.",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/request-callback",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "content-digest": "sha-256=:sl4OlGBp+KBo24dOmJAF9aeprfn/ZHYsIeXM+9rfRAw=:",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"content-digest\");created=1800000000;expires=1800000300;keyid=\"partner-key-1\";alg=\"ed25519\";nonce=\"vector-11\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:sprg0kfslDyqkUSiTTHAgLkW3dFHeJA2ZVgHAiyG1mLxkxPyhAz4b2UjZ3mazOK9iY+FEhJmjR0NbwEcxTjmDA==:"
+            },
+            "body": "{\"topic\":\"HELLO\"}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 403,
+            "tier": "anonymous",
+            "problem": "tier-too-low",
+            "body_includes": {
+              "your_tier": "anonymous",
+              "required_tier": "partner"
+            },
+            "audit": {
+              "subject_id": null,
+              "tier": "anonymous",
+              "operator_id": null,
+              "capability_id": "request-callback",
+              "outcome": "denied",
+              "reason": "tier-too-low"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "spec_case": 12,
+      "description": "The digest covers the exact bytes: pretty-printed JSON sent as signed is accepted; the same JSON re-encoded is not.",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/request-callback",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "content-digest": "sha-256=:dj6LssBmQY9tXSVWWhuc0TX5GH77pkDXboQaQhrcYY4=:",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"content-digest\");created=1800000000;expires=1800000300;keyid=\"partner-key-1\";alg=\"ed25519\";nonce=\"vector-12-a\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:GOGobTAJk+bYNuSDdE+SUl1wbwYy/DrCLfO7Bf8aS9F2zxs+6oC9YwmCmX/EnHRBdhuGS7cYhPfLCesblkv1AA==:"
+            },
+            "body": "{\n  \"topic\": \"hello\"\n}\n",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 200,
+            "tier": "partner",
+            "audit": {
+              "subject_id": null,
+              "tier": "partner",
+              "operator_id": "partner-ai",
+              "capability_id": "request-callback",
+              "outcome": "allowed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/windi/invoke/request-callback",
+            "authority": "site.test",
+            "headers": {
+              "content-type": "application/json",
+              "content-digest": "sha-256=:dj6LssBmQY9tXSVWWhuc0TX5GH77pkDXboQaQhrcYY4=:",
+              "signature-input": "sig1=(\"@authority\" \"@method\" \"@path\" \"content-digest\");created=1800000000;expires=1800000300;keyid=\"partner-key-1\";alg=\"ed25519\";nonce=\"vector-12-b\";tag=\"web-bot-auth\"",
+              "signature": "sig1=:F2fRi2tntHLriqf5FdMt8YQrLPGUUgnwZBQjNiqVgStNfkwVsAmp7I13IWd2WemUgA6DhQ2BWto+dBFRmldUCg==:"
+            },
+            "body": "{\"topic\":\"hello\"}",
+            "remote_address": "192.0.2.10"
+          },
+          "expect": {
+            "status": 403,
+            "tier": "anonymous",
+            "problem": "tier-too-low",
+            "audit": {
+              "subject_id": null,
+              "tier": "anonymous",
+              "operator_id": null,
+              "capability_id": "request-callback",
+              "outcome": "denied",
+              "reason": "tier-too-low"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

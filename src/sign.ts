@@ -16,6 +16,8 @@ export interface SignOptions {
   ttlSeconds?: number;
   /** Also sign @method and @path so the signature cannot be replayed on another endpoint. Default: true. */
   bindRequest?: boolean;
+  /** Fixed nonce, for reproducible test vectors only. Default: 12 random bytes. Never reuse a nonce in real traffic. */
+  nonce?: string;
   /** Request body to compute Content-Digest for and bind to signature. */
   body?: unknown;
   /** Whether to sign Content-Digest. Defaults to true if body is provided. */
@@ -47,7 +49,8 @@ export function signRequest(o: SignOptions): Record<string, string> {
     components.push("content-digest");
   }
   const inner = `(${components.map((c) => `"${c}"`).join(" ")})`;
-  const nonce = randomBytes(12).toString("base64url");
+  if (o.nonce !== undefined && !/^[A-Za-z0-9._~-]{1,64}$/.test(o.nonce)) throw new Error("invalid nonce");
+  const nonce = o.nonce ?? randomBytes(12).toString("base64url");
   const params = `;created=${created};expires=${expires};keyid="${o.keyid}";alg="ed25519";nonce="${nonce}";tag="web-bot-auth"`;
   const base = buildSignatureBase(
     components,

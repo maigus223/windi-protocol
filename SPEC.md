@@ -175,7 +175,7 @@ An implementation is **Windi-Basic** if it:
 3. returns structured refusals (§7);
 4. writes audit entries (§8).
 
-Test cases (implemented as automated tests in the reference implementation; machine-readable vectors are still to be published):
+Test cases. Machine-readable vectors for all of them are published in `test-vectors/windi-basic-0.2.json`: exact requests (with signatures made from public test keys and a fixed clock), and the expected status, tier, refusal type and audit fields. The reference implementation passes them in its automated tests.
 
 | # | Scenario | Expected |
 |---|---|---|
@@ -189,14 +189,15 @@ Test cases (implemented as automated tests in the reference implementation; mach
 | 8 | Input containing an inherited property name (`constructor`, `toString`, `__proto__`) | `400`, nothing executed |
 | 9 | Valid signature made for a different host | Refused (`421`), logged, tier `anonymous` |
 | 10 | Same operator rotating signed subject identifiers | Total allowed requests never exceed the operator's limit |
+| 11 | Valid signature covering `content-digest`, body changed after signing | Signature not valid: tier `anonymous` |
+| 12 | Body signed as pretty-printed JSON, then sent as signed, then re-encoded | First accepted; re-encoded body gives tier `anonymous` (the digest covers the exact bytes) |
 
 ## 11. Open questions
 
 1. Alignment with the ARD catalog format.
 2. Transport for the optional subject identifier.
 3. Whether tier lists should have a shared, signed interchange format.
-4. Machine-readable conformance test vectors.
-5. A security review by people with protocol and web security experience before any "1.0".
+4. A security review by people with protocol and web security experience before any "1.0".
 
 ## 12. Acknowledgements and related work
 
