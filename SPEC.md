@@ -1,4 +1,4 @@
-# Windi: Open Agent Access Gateway — Specification
+# Windi: Open Agent Access Gateway - Specification
 
 **Version:** 0.1 (draft)
 **Status:** Experimental. Not a standard. Expect breaking changes.
