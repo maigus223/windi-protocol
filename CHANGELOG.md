@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Machine-readable conformance test vectors** in `test-vectors/windi-basic-0.2.json` (closes #2): exact requests signed with public test keys and a fixed clock, with the expected status, tier, refusal type and audit fields. `npm run vectors` regenerates the file; a test checks that it is up to date and that the reference gateway passes every case.
+- SPEC section 10: new test cases 11 and 12 (Content-Digest); open question on test vectors removed.
+- `signRequest` accepts an optional fixed `nonce`, for reproducible test vectors only.
+
 ## 0.2.0 - 2026-12-03
 
 Everything below changed since v0.1.0. The specification text is now version 0.2 (draft).
