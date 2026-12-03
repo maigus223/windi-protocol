@@ -37,9 +37,9 @@ function signed(key: Parameters<typeof signRequest>[0]["privateKey"], keyid: str
 
 // Spec section 10 test cases -------------------------------------------------
 
-test("1. unsigned request to a verified capability is refused with a structured refusal", () => {
+test("1. unsigned request to a verified capability is refused with a structured refusal", async () => {
   const { gateway } = setup();
-  const res = gateway.handle(req("article-full", {}));
+  const res = await gateway.handle(req("article-full", {}));
   assert.equal(res.status, 403);
   assert.equal(res.headers["content-type"], "application/problem+json");
   const b = res.body as Record<string, unknown>;
@@ -48,9 +48,9 @@ test("1. unsigned request to a verified capability is refused with a structured 
   assert.deepEqual(b["available_capabilities"], ["public-articles", "site-search"]);
 });
 
-test("2. valid signature, operator on verified list, read capability", () => {
+test("2. valid signature, operator on verified list, read capability", async () => {
   const { gateway, audit, keys } = setup();
-  const res = gateway.handle(req("article-full", {}, signed(keys.verifiedKey, "verified-key-1", "article-full")));
+  const res = await gateway.handle(req("article-full", {}, signed(keys.verifiedKey, "verified-key-1", "article-full")));
   assert.equal(res.status, 200);
   const e = audit.entries.at(-1)!;
   assert.equal(e.tier, "verified");
@@ -60,47 +60,47 @@ test("2. valid signature, operator on verified list, read capability", () => {
   assert.equal(e.outcome, "allowed");
 });
 
-test("3. valid signature, operator not on any list, is anonymous", () => {
+test("3. valid signature, operator not on any list, is anonymous", async () => {
   const { gateway, audit, keys } = setup();
-  const res = gateway.handle(req("catalog-query", {}, signed(keys.strangerKey, "stranger-key-1", "catalog-query")));
+  const res = await gateway.handle(req("catalog-query", {}, signed(keys.strangerKey, "stranger-key-1", "catalog-query")));
   assert.equal(res.status, 403);
   assert.equal(audit.entries.at(-1)!.tier, "anonymous");
   assert.equal(audit.entries.at(-1)!.operator_id, "stranger-ai"); // signature was valid, so the operator is known
 });
 
-test("4. forged User-Agent and Signature-Agent without a signature stay anonymous", () => {
+test("4. forged User-Agent and Signature-Agent without a signature stay anonymous", async () => {
   const { gateway, audit } = setup();
-  const res = gateway.handle(req("article-full", {}, { "user-agent": "verified-ai/1.0", "signature-agent": "https://verified-ai.example" }));
+  const res = await gateway.handle(req("article-full", {}, { "user-agent": "verified-ai/1.0", "signature-agent": "https://verified-ai.example" }));
   assert.equal(res.status, 403);
   assert.equal(audit.entries.at(-1)!.tier, "anonymous");
   assert.equal(audit.entries.at(-1)!.operator_id, null);
 });
 
-test("5. mutating capability requested by verified tier is refused", () => {
+test("5. mutating capability requested by verified tier is refused", async () => {
   const { gateway, keys } = setup();
-  const res = gateway.handle(req("request-callback", { topic: "x" }, signed(keys.verifiedKey, "verified-key-1", "request-callback")));
+  const res = await gateway.handle(req("request-callback", { topic: "x" }, signed(keys.verifiedKey, "verified-key-1", "request-callback")));
   assert.equal(res.status, 403);
   assert.equal((res.body as Record<string, unknown>)["required_tier"], "partner");
 });
 
-test("5b. partner may use the mutating capability", () => {
+test("5b. partner may use the mutating capability", async () => {
   const { gateway, keys } = setup();
-  const res = gateway.handle(req("request-callback", { topic: "x" }, signed(keys.partnerKey, "partner-key-1", "request-callback")));
+  const res = await gateway.handle(req("request-callback", { topic: "x" }, signed(keys.partnerKey, "partner-key-1", "request-callback")));
   assert.equal(res.status, 200);
 });
 
-test("6. unknown input field is rejected and nothing executes", () => {
+test("6. unknown input field is rejected and nothing executes", async () => {
   const { gateway, audit } = setup();
-  const res = gateway.handle(req("site-search", { q: "hello", admin: true }));
+  const res = await gateway.handle(req("site-search", { q: "hello", admin: true }));
   assert.equal(res.status, 400);
   assert.equal(audit.entries.at(-1)!.reason, "invalid-input");
 });
 
-test("7. rate limit exceeded returns 429 with retry_after", () => {
+test("7. rate limit exceeded returns 429 with retry_after", async () => {
   const { gateway } = setup();
   const limit = demoPolicy.capabilities.find((c) => c.id === "public-articles")!.rate_limit.anonymous!.max;
-  for (let i = 0; i < limit; i++) assert.equal(gateway.handle(req("public-articles", {})).status, 200);
-  const res = gateway.handle(req("public-articles", {}));
+  for (let i = 0; i < limit; i++) assert.equal((await gateway.handle(req("public-articles", {}))).status, 200);
+  const res = await gateway.handle(req("public-articles", {}));
   assert.equal(res.status, 429);
   assert.ok(Number((res.body as Record<string, unknown>)["retry_after"]) >= 1);
   assert.ok(res.headers["retry-after"]);
@@ -108,31 +108,31 @@ test("7. rate limit exceeded returns 429 with retry_after", () => {
 
 // Additional security tests ---------------------------------------------------
 
-test("tampered path: signature for one endpoint cannot be replayed on another", () => {
+test("tampered path: signature for one endpoint cannot be replayed on another", async () => {
   const { gateway, keys } = setup();
   const headers = signed(keys.verifiedKey, "verified-key-1", "public-articles");
-  const res = gateway.handle(req("article-full", {}, headers)); // signed for public-articles
+  const res = await gateway.handle(req("article-full", {}, headers)); // signed for public-articles
   assert.equal(res.status, 403);
 });
 
-test("identical signature is rejected as replay", () => {
+test("identical signature is rejected as replay", async () => {
   const { gateway, audit, keys } = setup();
   const headers = signed(keys.verifiedKey, "verified-key-1", "article-full");
-  assert.equal(gateway.handle(req("article-full", {}, headers)).status, 200);
-  assert.equal(gateway.handle(req("article-full", {}, headers)).status, 403);
+  assert.equal((await gateway.handle(req("article-full", {}, headers))).status, 200);
+  assert.equal((await gateway.handle(req("article-full", {}, headers))).status, 403);
   assert.equal(audit.entries.at(-1)!.tier, "anonymous");
 });
 
-test("expired signature is treated as anonymous", () => {
+test("expired signature is treated as anonymous", async () => {
   const { gateway, keys } = setup();
   const headers = signed(keys.verifiedKey, "verified-key-1", "article-full", { created: Math.floor(now() / 1000) - 3600, ttlSeconds: 60 });
-  assert.equal(gateway.handle(req("article-full", {}, headers)).status, 403);
+  assert.equal((await gateway.handle(req("article-full", {}, headers))).status, 403);
 });
 
-test("signature missing the required @path component is rejected", () => {
+test("signature missing the required @path component is rejected", async () => {
   const { gateway, keys } = setup();
   const headers = signed(keys.verifiedKey, "verified-key-1", "article-full", { bindRequest: false });
-  assert.equal(gateway.handle(req("article-full", {}, headers)).status, 403);
+  assert.equal((await gateway.handle(req("article-full", {}, headers))).status, 403);
 });
 
 test("signature made with an unknown key is anonymous", async () => {
@@ -140,24 +140,24 @@ test("signature made with an unknown key is anonymous", async () => {
   const { generateKeyPairSync } = await import("node:crypto");
   const rogue = generateKeyPairSync("ed25519").privateKey;
   const headers = signed(rogue, "verified-key-1", "article-full"); // claims a real keyid, wrong private key
-  assert.equal(gateway.handle(req("article-full", {}, headers)).status, 403);
+  assert.equal((await gateway.handle(req("article-full", {}, headers))).status, 403);
 });
 
-test("subject id is used only when covered by the signature", () => {
+test("subject id is used only when covered by the signature", async () => {
   const { gateway, audit, keys } = setup();
   const good = signed(keys.verifiedKey, "verified-key-1", "article-full", { subjectId: "user-abc" });
-  gateway.handle(req("article-full", {}, good));
+  await gateway.handle(req("article-full", {}, good));
   assert.equal(audit.entries.at(-1)!.subject_id, "user-abc");
 
   const unsignedSubject = { ...signed(keys.verifiedKey, "verified-key-1", "article-full"), "ai-subject-id": "someone-else" };
-  gateway.handle(req("article-full", {}, unsignedSubject));
+  await gateway.handle(req("article-full", {}, unsignedSubject));
   assert.equal(audit.entries.at(-1)!.subject_id, null);
 });
 
-test("audit log never records request-supplied strings", () => {
+test("audit log never records request-supplied strings", async () => {
   const { gateway, audit } = setup();
-  gateway.handle(req("x", {}, {}, "/windi/invoke/evil\nINJECTED-LINE"));
-  gateway.handle(req("no-such-capability", {}));
+  await gateway.handle(req("x", {}, {}, "/windi/invoke/evil\nINJECTED-LINE"));
+  await gateway.handle(req("no-such-capability", {}));
   for (const e of audit.entries) {
     assert.equal(e.capability_id, null);
     assert.ok(!JSON.stringify(e).includes("INJECTED"));
@@ -165,14 +165,14 @@ test("audit log never records request-supplied strings", () => {
   }
 });
 
-test("policy: a mutating capability may not allow the anonymous tier", () => {
+test("policy: a mutating capability may not allow the anonymous tier", async () => {
   const bad: Policy = { ...demoPolicy, capabilities: [{ ...demoPolicy.capabilities[0]!, id: "bad", mutating: true, kind: "action" }] };
   assert.throws(() => validatePolicy(bad), /MUST NOT allow the anonymous tier/);
 });
 
-test("public policy document exposes capabilities but no rate limits or handlers", () => {
+test("public policy document exposes capabilities but no rate limits or handlers", async () => {
   const { gateway } = setup();
-  const res = gateway.handle({ method: "GET", path: "/.well-known/windi-policy.json", authority: AUTHORITY, headers: {} });
+  const res = await gateway.handle({ method: "GET", path: "/.well-known/windi-policy.json", authority: AUTHORITY, headers: {} });
   assert.equal(res.status, 200);
   const text = JSON.stringify(res.body);
   assert.ok(text.includes("request-callback"));
@@ -181,60 +181,60 @@ test("public policy document exposes capabilities but no rate limits or handlers
 
 // Regression tests for the review fixes -----------------------------------------
 
-test("8. inherited property names are not accepted as input fields", () => {
+test("8. inherited property names are not accepted as input fields", async () => {
   const { gateway, audit } = setup();
   const body = JSON.parse('{"q":"hi","constructor":1,"toString":2,"__proto__":3}');
-  const res = gateway.handle(req("site-search", body));
+  const res = await gateway.handle(req("site-search", body));
   assert.equal(res.status, 400);
   assert.equal(audit.entries.at(-1)!.reason, "invalid-input");
 });
 
-test("9. a signature made for another host is refused, and does not burn the replay cache", () => {
+test("9. a signature made for another host is refused, and does not burn the replay cache", async () => {
   const { gateway, audit, keys } = setup();
   const other = signRequest({ authority: "site-a.test", path: "/windi/invoke/article-full", privateKey: keys.verifiedKey, keyid: "verified-key-1", created: Math.floor(now() / 1000) });
-  const res = gateway.handle({ method: "POST", path: "/windi/invoke/article-full", authority: "site-a.test", headers: other, body: {}, remoteAddress: "203.0.113.9" });
+  const res = await gateway.handle({ method: "POST", path: "/windi/invoke/article-full", authority: "site-a.test", headers: other, body: {}, remoteAddress: "203.0.113.9" });
   assert.equal(res.status, 421);
   assert.equal(audit.entries.at(-1)!.reason, "wrong-authority");
   assert.equal(audit.entries.at(-1)!.tier, "anonymous");
   // The same signature, if it was really meant for this site, still works once.
   const mine = signed(keys.verifiedKey, "verified-key-1", "article-full");
-  assert.equal(gateway.handle(req("article-full", {}, mine)).status, 200);
+  assert.equal((await gateway.handle(req("article-full", {}, mine))).status, 200);
 });
 
-test("9b. host comparison is case-insensitive", () => {
+test("9b. host comparison is case-insensitive", async () => {
   const { gateway, keys } = setup();
   const h = signed(keys.verifiedKey, "verified-key-1", "article-full");
-  const res = gateway.handle({ ...req("article-full", {}, h), authority: "SITE.test" });
+  const res = await gateway.handle({ ...req("article-full", {}, h), authority: "SITE.test" });
   assert.equal(res.status, 200);
 });
 
-test("10. rotating signed subject ids does not multiply an operator's quota", () => {
+test("10. rotating signed subject ids does not multiply an operator's quota", async () => {
   const { gateway, keys } = setup();
   const max = demoPolicy.capabilities.find((c) => c.id === "article-full")!.rate_limit.verified!.max;
   let allowed = 0;
   for (let i = 0; i < max + 20; i++) {
     const h = signed(keys.verifiedKey, "verified-key-1", "article-full", { subjectId: `user-${i}` });
-    if (gateway.handle(req("article-full", {}, h)).status === 200) allowed++;
+    if ((await gateway.handle(req("article-full", {}, h))).status === 200) allowed++;
   }
   assert.equal(allowed, max);
 });
 
 // Content-Digest tests --------------------------------------------------------
 
-test("content-digest: valid signature with Content-Digest covering body allows request", () => {
+test("content-digest: valid signature with Content-Digest covering body allows request", async () => {
   const { gateway, audit, keys } = setup();
   const body = { topic: "urgent-billing" };
   const headers = signed(keys.partnerKey, "partner-key-1", "request-callback", { body });
   assert.ok(headers["content-digest"]);
   assert.ok(headers["signature-input"]!.includes('"content-digest"'));
 
-  const res = gateway.handle(req("request-callback", body, headers));
+  const res = await gateway.handle(req("request-callback", body, headers));
   assert.equal(res.status, 200);
   assert.equal(audit.entries.at(-1)!.tier, "partner");
   assert.equal(audit.entries.at(-1)!.outcome, "allowed");
 });
 
-test("content-digest: tampered body with valid signature is rejected (content-digest mismatch)", () => {
+test("content-digest: tampered body with valid signature is rejected (content-digest mismatch)", async () => {
   const { gateway, audit, keys, operators } = setup();
   const originalBody = { topic: "legitimate-topic" };
   const headers = signed(keys.partnerKey, "partner-key-1", "request-callback", { body: originalBody });
@@ -243,7 +243,7 @@ test("content-digest: tampered body with valid signature is rejected (content-di
   const tamperedReq = req("request-callback", tamperedBody, headers);
 
   // Gateway drops caller to anonymous tier and refuses access
-  const res = gateway.handle(tamperedReq);
+  const res = await gateway.handle(tamperedReq);
   assert.equal(res.status, 403);
   assert.equal(audit.entries.at(-1)!.tier, "anonymous");
 
@@ -253,7 +253,7 @@ test("content-digest: tampered body with valid signature is rejected (content-di
   assert.equal(verifyResult.reason, "content-digest-mismatch");
 });
 
-test("content-digest: tampered body AND tampered Content-Digest header is rejected as bad signature", () => {
+test("content-digest: tampered body AND tampered Content-Digest header is rejected as bad signature", async () => {
   const { gateway, audit, keys, operators } = setup();
   const originalBody = { topic: "legitimate-topic" };
   const headers = signed(keys.partnerKey, "partner-key-1", "request-callback", { body: originalBody });
@@ -266,7 +266,7 @@ test("content-digest: tampered body AND tampered Content-Digest header is reject
   };
   const tamperedReq = req("request-callback", tamperedBody, tamperedHeaders);
 
-  const res = gateway.handle(tamperedReq);
+  const res = await gateway.handle(tamperedReq);
   assert.equal(res.status, 403);
   assert.equal(audit.entries.at(-1)!.tier, "anonymous");
 
@@ -276,7 +276,7 @@ test("content-digest: tampered body AND tampered Content-Digest header is reject
   assert.equal(verifyResult.reason, "bad-signature");
 });
 
-test("content-digest: gateway requiring content-digest rejects signatures missing the component", () => {
+test("content-digest: gateway requiring content-digest rejects signatures missing the component", async () => {
   const { keys, operators, audit } = setup();
   const strictGateway = new Gateway({
     policy: demoPolicy,
@@ -292,16 +292,16 @@ test("content-digest: gateway requiring content-digest rejects signatures missin
 
   // Signed without body -> no content-digest component
   const headersWithoutDigest = signed(keys.partnerKey, "partner-key-1", "request-callback", { signBody: false });
-  const res = strictGateway.handle(req("request-callback", { topic: "hello" }, headersWithoutDigest));
+  const res = await strictGateway.handle(req("request-callback", { topic: "hello" }, headersWithoutDigest));
   assert.equal(res.status, 403);
 
   // Signed with body -> has content-digest component
   const headersWithDigest = signed(keys.partnerKey, "partner-key-1", "request-callback", { body: { topic: "hello" } });
-  const resAllowed = strictGateway.handle(req("request-callback", { topic: "hello" }, headersWithDigest));
+  const resAllowed = await strictGateway.handle(req("request-callback", { topic: "hello" }, headersWithDigest));
   assert.equal(resAllowed.status, 200);
 });
 
-test("content-digest: unit digest computation matches RFC 9530 standard vector and supports sha-512", () => {
+test("content-digest: unit digest computation matches RFC 9530 standard vector and supports sha-512", async () => {
   // Empty content standard RFC 9530 sha-256 test vector
   const emptyDigest = computeContentDigest("");
   assert.equal(emptyDigest, "sha-256=:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=:");
@@ -355,7 +355,7 @@ test("content-digest: checked over the exact bytes received by the HTTP server (
 
 // Rate limiter ----------------------------------------------------------------
 
-test("rate limiter: clean-up of short windows never resets a longer window", () => {
+test("rate limiter: clean-up of short windows never resets a longer window", async () => {
   const limiter = new RateLimiter();
   const hourly = { max: 1, windowSeconds: 3600 };
   const perMinute = { max: 5, windowSeconds: 60 };
@@ -367,7 +367,7 @@ test("rate limiter: clean-up of short windows never resets a longer window", () 
   assert.notEqual(limiter.hit("action|op:partner-ai", hourly, 61_000), null);
 });
 
-test("policy: every tier allowed to use a capability must have a rate limit", () => {
+test("policy: every tier allowed to use a capability must have a rate limit", async () => {
   const cap = demoPolicy.capabilities.find((c) => c.id === "article-full")!;
   const noPartnerLimit: Policy = { ...demoPolicy, capabilities: [{ ...cap, rate_limit: { verified: { max: 30, windowSeconds: 60 } } }] };
   assert.throws(() => validatePolicy(noPartnerLimit), /article-full.*partner/);
@@ -375,19 +375,19 @@ test("policy: every tier allowed to use a capability must have a rate limit", ()
   assert.throws(() => validatePolicy(noLimitAtAll), /article-full.*verified/);
 });
 
-test("demo: partners are rate-limited on site-search too", () => {
+test("demo: partners are rate-limited on site-search too", async () => {
   const { gateway, keys } = setup();
   const max = demoPolicy.capabilities.find((c) => c.id === "site-search")!.rate_limit.partner?.max;
   assert.ok(max, "site-search must declare a partner limit");
   let allowed = 0;
   for (let i = 0; i < max + 5; i++) {
     const h = signed(keys.partnerKey, "partner-key-1", "site-search");
-    if (gateway.handle(req("site-search", { q: "x" }, h)).status === 200) allowed++;
+    if ((await gateway.handle(req("site-search", { q: "x" }, h))).status === 200) allowed++;
   }
   assert.equal(allowed, max);
 });
 
-test("by default a signature must cover @authority, @method and @path", () => {
+test("by default a signature must cover @authority, @method and @path", async () => {
   const { keys, operators, audit } = setup();
   const defaultGateway = new Gateway({
     policy: demoPolicy,
@@ -401,7 +401,29 @@ test("by default a signature must cover @authority, @method and @path", () => {
   });
   // Signed over @authority only: could be replayed on any endpoint of the site, so not trusted.
   const loose = signRequest({ authority: AUTHORITY, path: "/windi/invoke/article-full", privateKey: keys.verifiedKey, keyid: "verified-key-1", created: Math.floor(now() / 1000), bindRequest: false });
-  assert.equal(defaultGateway.handle(req("article-full", {}, loose)).status, 403);
+  assert.equal((await defaultGateway.handle(req("article-full", {}, loose))).status, 403);
   // Bound to method and path: accepted.
-  assert.equal(defaultGateway.handle(req("article-full", {}, signed(keys.verifiedKey, "verified-key-1", "article-full"))).status, 200);
+  assert.equal((await defaultGateway.handle(req("article-full", {}, signed(keys.verifiedKey, "verified-key-1", "article-full")))).status, 200);
+});
+
+// Asynchronous handlers -------------------------------------------------------
+
+test("async handlers: the gateway waits for the result", async () => {
+  const { operators, audit } = setup();
+  const handlers = { ...demoHandlers, "public-articles": async () => [{ title: "From the database" }] };
+  const g = new Gateway({ policy: demoPolicy, operators, lists: { verified: [], partner: [] }, handlers, audit, ipSalt: "s", allowedAuthorities: [AUTHORITY], now });
+  const res = await g.handle(req("public-articles", {}));
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body, { capability: "public-articles", result: [{ title: "From the database" }] });
+  assert.ok(audit.entries.at(-1)!.bytes_returned > 20);
+});
+
+test("async handlers: a rejected promise becomes a 500 and is logged", async () => {
+  const { operators, audit } = setup();
+  const handlers = { ...demoHandlers, "public-articles": async () => { throw new Error("database down: secret detail"); } };
+  const g = new Gateway({ policy: demoPolicy, operators, lists: { verified: [], partner: [] }, handlers, audit, ipSalt: "s", allowedAuthorities: [AUTHORITY], now });
+  const res = await g.handle(req("public-articles", {}));
+  assert.equal(res.status, 500);
+  assert.ok(!JSON.stringify(res.body).includes("secret detail"));
+  assert.equal(audit.entries.at(-1)!.reason, "handler-error");
 });

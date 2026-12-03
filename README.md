@@ -75,7 +75,7 @@ In short: existing work covers identity and discovery; Windi proposes the missin
 2. Register a handler for each capability (your real data goes here).
 3. Fill the operator key directory and the `verified` / `partner` lists.
 4. Set `allowedAuthorities` to the host names your site serves (requests for any other host are refused).
-5. Create a `Gateway`, and plug `gateway.handle(request)` into your framework, or use `createGatewayServer` for plain `node:http`.
+5. Create a `Gateway`, and plug `await gateway.handle(request)` into your framework (handlers may be async), or use `createGatewayServer` for plain `node:http`.
 
 ## Limitations of this reference implementation
 
