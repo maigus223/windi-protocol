@@ -1,5 +1,7 @@
 # Windi: Open Agent Access Gateway
 
+[![CI](https://github.com/maigus223/windi-protocol/actions/workflows/ci.yml/badge.svg)](https://github.com/maigus223/windi-protocol/actions/workflows/ci.yml)
+
 > **Experimental draft. Not a standard. Not security-audited.**
 
 **A proposed open contract between websites and AI agents, with a small reference implementation in Node.js/TypeScript.**

@@ -1,0 +1,32 @@
+name: Specification proposal
+description: Suggest a change or an addition to SPEC.md.
+labels: [enhancement]
+body:
+  - type: input
+    id: section
+    attributes:
+      label: SPEC.md section
+      placeholder: e.g. 4.3 Optional subject identifier
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing, unclear or wrong today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Your wording or design. Please do not paste text copied from other specifications.
+    validations:
+      required: true
+  - type: textarea
+    id: security
+    attributes:
+      label: Security and privacy impact
+      description: Could this weaken an implementation or expose user data? Write "none" if you see no impact.
+    validations:
+      required: true
