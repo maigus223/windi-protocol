@@ -6,7 +6,7 @@ import { Gateway, MemoryAudit, type Handlers, type OperatorDirectory, type Polic
 
 /** A fictional site with five capabilities. Replace handlers with your real data. */
 export const demoPolicy: Policy = {
-  version: "0.1",
+  version: "0.2",
   contact: "mailto:ai-access@example.org",
   how_to_upgrade: "https://example.org/ai-access",
   capabilities: [

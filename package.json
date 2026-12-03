@@ -1,6 +1,6 @@
 {
   "name": "windi-reference",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Experimental reference implementation of the Open Agent Access Gateway specification (Windi)",
   "type": "module",
   "license": "MIT",

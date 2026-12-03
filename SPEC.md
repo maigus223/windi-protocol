@@ -1,6 +1,6 @@
 # Windi: Open Agent Access Gateway - Specification
 
-**Version:** 0.1 (draft)
+**Version:** 0.2 (draft)
 **Status:** Experimental. Not a standard. Expect breaking changes.
 **Name:** *Windi* means "concession, courtyard" in Songhay.
 **Copyright:** (c) 2026 MAIGUS.
