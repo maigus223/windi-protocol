@@ -16,6 +16,7 @@ import {
   type Policy,
 } from "../src/index.js";
 import { buildDemo, demoPolicy, demoHandlers } from "../examples/demo-site.js";
+import { RateLimiter } from "../src/ratelimit.js";
 
 const AUTHORITY = "site.test";
 let clock = 1_800_000_000_000;
@@ -350,4 +351,18 @@ test("content-digest: checked over the exact bytes received by the HTTP server (
   } finally {
     server.close();
   }
+});
+
+// Rate limiter ----------------------------------------------------------------
+
+test("rate limiter: clean-up of short windows never resets a longer window", () => {
+  const limiter = new RateLimiter();
+  const hourly = { max: 1, windowSeconds: 3600 };
+  const perMinute = { max: 5, windowSeconds: 60 };
+  assert.equal(limiter.hit("action|op:partner-ai", hourly, 0), null);
+  assert.notEqual(limiter.hit("action|op:partner-ai", hourly, 0), null);
+  // Fill the limiter past its clean-up threshold with per-minute keys, 61 seconds later.
+  for (let i = 0; i < 10_001; i++) limiter.hit(`read|ip:${i}`, perMinute, 61_000);
+  // The hourly window is still running, so the caller must still be refused.
+  assert.notEqual(limiter.hit("action|op:partner-ai", hourly, 61_000), null);
 });
