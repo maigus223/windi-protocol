@@ -20,9 +20,11 @@ export function createGatewayServer(gateway: Gateway): Server {
     });
     req.on("end", () => {
       let body: unknown;
-      if (chunks.length > 0) {
+      // Kept as received: Content-Digest is verified against these exact bytes.
+      const rawBody = chunks.length > 0 ? Buffer.concat(chunks) : undefined;
+      if (rawBody) {
         try {
-          body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+          body = JSON.parse(rawBody.toString("utf8"));
         } catch {
           res.writeHead(400, { "content-type": "application/problem+json" });
           res.end(JSON.stringify({ title: "Invalid JSON", status: 400 }));
@@ -40,6 +42,7 @@ export function createGatewayServer(gateway: Gateway): Server {
         authority: headers["host"] ?? "",
         headers,
         body,
+        ...(rawBody ? { rawBody } : {}),
         remoteAddress: req.socket.remoteAddress,
       });
       res.writeHead(out.status, out.headers);

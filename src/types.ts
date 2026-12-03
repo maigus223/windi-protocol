@@ -58,6 +58,12 @@ export interface GatewayRequest {
   authority: string;
   headers: Record<string, string>; // lower-cased names
   body?: unknown;
+  /**
+   * The exact bytes of the request body as received, before JSON parsing. Content-Digest is checked
+   * against these bytes (RFC 9530). Without them, the parsed `body` is re-serialized with
+   * JSON.stringify, which only matches compact JSON.
+   */
+  rawBody?: Buffer;
   remoteAddress?: string;
 }
 
