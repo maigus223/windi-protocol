@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 MAIGUS
 
-import type { Capability, InputSchema, Policy } from "./types.js";
+import { TIER_ORDER, type Capability, type InputSchema, type Policy, type Tier } from "./types.js";
 
 /** Throws if the policy violates the constraints of SPEC section 6. */
 export function validatePolicy(policy: Policy): void {
@@ -15,6 +15,15 @@ export function validatePolicy(policy: Policy): void {
     }
     if (c.kind === "action" && !c.mutating) {
       throw new Error(`capability ${c.id}: kind "action" must be mutating`);
+    }
+    // Fail closed: a tier that may use the capability but has no limit would otherwise be unlimited.
+    for (const tier of Object.keys(TIER_ORDER) as Tier[]) {
+      if (TIER_ORDER[tier] < TIER_ORDER[c.min_tier]) continue;
+      const limit = Object.hasOwn(c.rate_limit, tier) ? c.rate_limit[tier] : undefined;
+      if (!limit) throw new Error(`capability ${c.id}: no rate limit for tier "${tier}", which may use it`);
+      if (!Number.isInteger(limit.max) || limit.max < 1 || !Number.isInteger(limit.windowSeconds) || limit.windowSeconds < 1) {
+        throw new Error(`capability ${c.id}: rate limit for tier "${tier}" needs whole numbers max >= 1 and windowSeconds >= 1`);
+      }
     }
   }
 }

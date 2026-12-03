@@ -366,3 +366,23 @@ test("rate limiter: clean-up of short windows never resets a longer window", () 
   // The hourly window is still running, so the caller must still be refused.
   assert.notEqual(limiter.hit("action|op:partner-ai", hourly, 61_000), null);
 });
+
+test("policy: every tier allowed to use a capability must have a rate limit", () => {
+  const cap = demoPolicy.capabilities.find((c) => c.id === "article-full")!;
+  const noPartnerLimit: Policy = { ...demoPolicy, capabilities: [{ ...cap, rate_limit: { verified: { max: 30, windowSeconds: 60 } } }] };
+  assert.throws(() => validatePolicy(noPartnerLimit), /article-full.*partner/);
+  const noLimitAtAll: Policy = { ...demoPolicy, capabilities: [{ ...cap, rate_limit: {} }] };
+  assert.throws(() => validatePolicy(noLimitAtAll), /article-full.*verified/);
+});
+
+test("demo: partners are rate-limited on site-search too", () => {
+  const { gateway, keys } = setup();
+  const max = demoPolicy.capabilities.find((c) => c.id === "site-search")!.rate_limit.partner?.max;
+  assert.ok(max, "site-search must declare a partner limit");
+  let allowed = 0;
+  for (let i = 0; i < max + 5; i++) {
+    const h = signed(keys.partnerKey, "partner-key-1", "site-search");
+    if (gateway.handle(req("site-search", { q: "x" }, h)).status === 200) allowed++;
+  }
+  assert.equal(allowed, max);
+});
