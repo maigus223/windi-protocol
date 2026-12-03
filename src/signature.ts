@@ -180,7 +180,7 @@ export function buildSignatureBase(
 }
 
 export function verifyWebBotAuth(
-  req: { authority: string; method: string; path: string; headers: Record<string, string>; body?: unknown },
+  req: { authority: string; method: string; path: string; headers: Record<string, string>; body?: unknown; rawBody?: Buffer },
   directory: OperatorDirectory,
   opts: VerifyOptions = {},
 ): SignatureResult {
@@ -209,7 +209,8 @@ export function verifyWebBotAuth(
   if (components.includes("content-digest")) {
     const digestHeader = req.headers["content-digest"];
     if (!digestHeader) return { valid: false, reason: "missing-content-digest" };
-    if (!verifyContentDigest(digestHeader, req.body)) {
+    // RFC 9530: the digest covers the exact bytes received, not a re-serialization of the parsed body.
+    if (!verifyContentDigest(digestHeader, req.rawBody ?? req.body)) {
       return { valid: false, reason: "content-digest-mismatch" };
     }
   }

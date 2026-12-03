@@ -3,6 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { AddressInfo } from "node:net";
 import {
   signRequest,
   validatePolicy,
@@ -10,6 +11,7 @@ import {
   verifyContentDigest,
   verifyWebBotAuth,
   Gateway,
+  createGatewayServer,
   type GatewayRequest,
   type Policy,
 } from "../src/index.js";
@@ -322,3 +324,30 @@ test("content-digest: unit digest computation matches RFC 9530 standard vector a
   assert.ok(verifyContentDigest(sha512Digest, "test-payload"));
 });
 
+
+test("content-digest: checked over the exact bytes received by the HTTP server (pretty-printed JSON)", async () => {
+  const allowed: string[] = [];
+  const { gateway, keys } = buildDemo(undefined, allowed);
+  const server = createGatewayServer(gateway);
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const authority = `127.0.0.1:${(server.address() as AddressInfo).port}`;
+    allowed.push(authority);
+    const path = "/windi/invoke/request-callback";
+    const url = `http://${authority}${path}`;
+    // Pretty-printed JSON: spaces and newlines that JSON.stringify of the parsed body would not reproduce.
+    const raw = JSON.stringify({ topic: "hello" }, null, 2) + "\n";
+    const sign = () => signRequest({ authority, path, privateKey: keys.partnerKey, keyid: "partner-key-1", body: raw });
+
+    const ok = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...sign() }, body: raw });
+    assert.equal(ok.status, 200);
+
+    // Same JSON value, different bytes: the digest no longer matches, so the caller is anonymous.
+    const reformatted = JSON.stringify({ topic: "hello" });
+    const bad = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...sign() }, body: reformatted });
+    assert.equal(bad.status, 403);
+    assert.equal(((await bad.json()) as Record<string, unknown>)["your_tier"], "anonymous");
+  } finally {
+    server.close();
+  }
+});

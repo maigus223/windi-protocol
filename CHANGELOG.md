@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased (review fixes)
+## Unreleased
+
+- **Content-Digest support** (RFC 9530): request bodies can be bound to the signature by signing `content-digest`. Contributed by DYNOSuprovo (PR #5, closes #1).
+- The digest is checked against the exact bytes received (`GatewayRequest.rawBody`, filled in by `createGatewayServer`), so pretty-printed JSON is accepted. Covered by a test that goes through the HTTP server.
+
+## Review fixes (after v0.1.0)
 
 Security-relevant fixes found during a code review. All are covered by new tests (8, 9, 9b, 10).
 

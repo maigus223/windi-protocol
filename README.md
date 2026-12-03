@@ -84,7 +84,7 @@ Read these before using it for anything real.
 - **Not security-reviewed.** Treat it as a teaching and testing tool, not production code.
 - Operator public keys come from a **local directory**. It does not fetch remote key directories from `Signature-Agent`, because that requires SSRF protections that are not implemented yet.
 - Only the first signature is checked; only Ed25519 is supported.
-- Request bodies can be bound to the signature by signing the **`Content-Digest`** component (RFC 9530 / RFC 9421).
+- Request bodies can be bound to the signature by signing the **`Content-Digest`** component (RFC 9530 / RFC 9421). The digest is checked against the exact bytes received. `createGatewayServer` does this for you; if you call `gateway.handle` directly, pass the raw body bytes as `rawBody`.
 - The optional subject identifier (`ai-subject-id` header) is a **proposal**: no standard carries it today.
 - Rate limiting and the replay cache are **in memory, single process** only.
 - Anonymous callers are rate-limited by hashed `remoteAddress`. Behind a reverse proxy that address is the proxy's, so all anonymous callers share one bucket. The adapter deliberately does not trust `X-Forwarded-For`; pass the real client address yourself if you use `gateway.handle` directly.
