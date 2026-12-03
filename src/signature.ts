@@ -28,7 +28,7 @@ export interface VerifyOptions {
   clockSkewSeconds?: number;
   maxLifetimeSeconds?: number;
   replayCache?: ReplayCache;
-  /** Components that MUST be signed. Default: ["@authority"]. Add "@path" and "@method" to bind a signature to one endpoint. */
+  /** Components that MUST be signed. Default: DEFAULT_SIGNED_COMPONENTS (@authority, @method, @path). */
   requiredComponents?: string[];
   /** If true, require that "content-digest" is covered by the signature and matches the body. */
   requireContentDigest?: boolean;
@@ -107,6 +107,12 @@ export function verifyContentDigest(header: string, body: unknown): boolean {
 
   return checkedAtLeastOne;
 }
+
+/**
+ * Signed by default (SPEC section 4.1): binds a signature to one host, method and path, so a captured
+ * signature cannot be replayed against another endpoint of the same site.
+ */
+export const DEFAULT_SIGNED_COMPONENTS: readonly string[] = ["@authority", "@method", "@path"];
 
 export class ReplayCache {
   private seen = new Map<string, number>();
@@ -200,7 +206,7 @@ export function verifyWebBotAuth(
   if (typeof keyid !== "string" || typeof created !== "number" || typeof expires !== "number") {
     return { valid: false, reason: "missing-params" };
   }
-  for (const required of opts.requiredComponents ?? ["@authority"]) {
+  for (const required of opts.requiredComponents ?? DEFAULT_SIGNED_COMPONENTS) {
     if (!components.includes(required)) return { valid: false, reason: `component-not-signed:${required}` };
   }
   if (opts.requireContentDigest && !components.includes("content-digest")) {

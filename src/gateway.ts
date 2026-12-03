@@ -32,7 +32,7 @@ export interface GatewayConfig {
    * site cannot be replayed here. The list is read on every request.
    */
   allowedAuthorities: string[];
-  /** Components every signature must cover. Default ["@authority"]; ["@authority","@method","@path"] is recommended. */
+  /** Components every signature must cover. Default ["@authority", "@method", "@path"] (SPEC section 4.1). */
   requiredSignedComponents?: string[];
   baseProblemUri?: string;
   now?: () => number; // ms, for tests

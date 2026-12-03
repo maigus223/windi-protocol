@@ -386,3 +386,22 @@ test("demo: partners are rate-limited on site-search too", () => {
   }
   assert.equal(allowed, max);
 });
+
+test("by default a signature must cover @authority, @method and @path", () => {
+  const { keys, operators, audit } = setup();
+  const defaultGateway = new Gateway({
+    policy: demoPolicy,
+    operators,
+    lists: { verified: ["verified-ai"], partner: ["partner-ai"] },
+    handlers: demoHandlers,
+    audit,
+    ipSalt: "test-salt",
+    allowedAuthorities: [AUTHORITY],
+    now, // no requiredSignedComponents: the default applies
+  });
+  // Signed over @authority only: could be replayed on any endpoint of the site, so not trusted.
+  const loose = signRequest({ authority: AUTHORITY, path: "/windi/invoke/article-full", privateKey: keys.verifiedKey, keyid: "verified-key-1", created: Math.floor(now() / 1000), bindRequest: false });
+  assert.equal(defaultGateway.handle(req("article-full", {}, loose)).status, 403);
+  // Bound to method and path: accepted.
+  assert.equal(defaultGateway.handle(req("article-full", {}, signed(keys.verifiedKey, "verified-key-1", "article-full"))).status, 200);
+});
